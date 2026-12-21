@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { ShieldCheckIcon } from "./Icons";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -11,11 +12,22 @@ export default function Navbar() {
     navigate("/");
   }
 
+  const initials = user?.name
+    ? user.name
+        .split(" ")
+        .map((n) => n[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "";
+
   return (
     <header className="navbar">
       <div className="container navbar-inner">
         <Link to="/" className="brand">
-          <span className="brand-mark" aria-hidden="true">CF</span>
+          <span className="brand-mark" aria-hidden="true">
+            <ShieldCheckIcon size={19} />
+          </span>
           <span className="brand-text">
             <strong>Campus Lost &amp; Found</strong>
             <small>Student Recovery Portal</small>
@@ -49,7 +61,8 @@ export default function Navbar() {
           {user ? (
             <>
               <span className="user-pill" title={user.email}>
-                {user.name}
+                <span className="avatar-dot">{initials}</span>
+                <span className="user-name">{user.name}</span>
                 {user.role === "admin" && <span className="role-tag">Admin</span>}
               </span>
               <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>

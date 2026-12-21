@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { apiRequest, ITEM_CATEGORIES } from "../api";
+import { UploadIcon } from "../components/Icons";
 
 export default function ReportItem() {
   const navigate = useNavigate();
@@ -16,7 +17,6 @@ export default function ReportItem() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Clean up object URL preview when file changes or component unmounts
   useEffect(() => {
     if (!file) {
       setPreviewUrl("");
@@ -140,27 +140,37 @@ export default function ReportItem() {
             />
           </label>
 
-          <label className="label">
+          <div className="label">
             Optional Photo (JPEG / PNG / WebP, max 5 MB)
-            <input
-              type="file"
-              className="file-input"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={handleFileChange}
-            />
-          </label>
+            {!previewUrl ? (
+              <div className="dropzone">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={handleFileChange}
+                />
+                <UploadIcon size={24} />
+                <strong>Click or drop an item photo here</strong>
+                <small>JPEG, PNG, or WebP &bull; Maximum 5 MB</small>
+              </div>
+            ) : (
+              <div className="preview-box">
+                <div className="preview-info">
+                  <img src={previewUrl} alt="Preview" />
+                  <div className="preview-meta">
+                    <strong>{file?.name}</strong>
+                    <span>{((file?.size || 0) / 1024).toFixed(0)} KB</span>
+                  </div>
+                </div>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setFile(null)}>
+                  Remove
+                </button>
+              </div>
+            )}
+          </div>
 
-          {previewUrl && (
-            <div className="preview-box">
-              <img src={previewUrl} alt="Preview" />
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => setFile(null)}>
-                Remove Photo
-              </button>
-            </div>
-          )}
-
-          <button type="submit" className="btn btn-primary" disabled={submitting}>
-            {submitting ? "Submitting..." : "Publish Report"}
+          <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
+            {submitting ? "Publishing..." : "Publish Report"}
           </button>
         </form>
       </div>

@@ -1,6 +1,21 @@
 require("dotenv").config();
+const fs = require("fs");
+const path = require("path");
 const bcrypt = require("bcryptjs");
 const pool = require("./db");
+const { UPLOAD_DIR } = require("./middleware/upload");
+
+const SEED_IMAGES_DIR = path.join(__dirname, "seed-images");
+
+// Copy a committed demo photo from seed-images/ into uploads/ if missing
+function ensureSeedPhoto(filename) {
+  const src = path.join(SEED_IMAGES_DIR, filename);
+  const dst = path.join(UPLOAD_DIR, filename);
+  if (fs.existsSync(src) && !fs.existsSync(dst)) {
+    fs.copyFileSync(src, dst);
+  }
+  return fs.existsSync(dst) ? `/uploads/${filename}` : null;
+}
 
 async function seed() {
   console.log("Seeding clf_simple_db...");
@@ -27,17 +42,10 @@ async function seed() {
     userIds[u.email] = res.rows[0].id;
   }
 
-  // 2. Skip item/claim inserts if already seeded
-  const existingItems = await pool.query("SELECT COUNT(*)::int AS count FROM items");
-  if (existingItems.rows[0].count > 0) {
-    console.log("Items already seeded — skipping duplicate inserts.");
-    return;
-  }
-
   const ahmedId = userIds["ahmed@campus.edu"];
   const georgeId = userIds["george@campus.edu"];
 
-  // 6 realistic campus lost/found items
+  // 6 realistic campus lost/found items with Nano Banana demo photos
   const itemsData = [
     {
       title: "Silver MacBook Charger (67W)",
@@ -45,6 +53,7 @@ async function seed() {
       type: "found",
       category: "Electronics",
       location: "Main Library — 2nd Floor",
+      image_file: "seed-macbook-charger.jpg",
       status: "ACTIVE",
       user_id: ahmedId,
     },
@@ -54,6 +63,7 @@ async function seed() {
       type: "found",
       category: "IDs & Cards",
       location: "Central Cafeteria",
+      image_file: "seed-student-id.jpg",
       status: "ACTIVE",
       user_id: georgeId,
     },
@@ -63,6 +73,7 @@ async function seed() {
       type: "lost",
       category: "Bags",
       location: "Engineering Hall — Room B204",
+      image_file: "seed-black-backpack.jpg",
       status: "ACTIVE",
       user_id: ahmedId,
     },
@@ -72,6 +83,7 @@ async function seed() {
       type: "found",
       category: "Keys",
       location: "North Campus Gate",
+      image_file: "seed-dorm-keychain.jpg",
       status: "RECOVERED",
       user_id: ahmedId,
     },
@@ -81,6 +93,7 @@ async function seed() {
       type: "lost",
       category: "Books",
       location: "Shuttle Bus Stop A",
+      image_file: "seed-se-textbook.jpg",
       status: "ACTIVE",
       user_id: georgeId,
     },
@@ -90,25 +103,45 @@ async function seed() {
       type: "found",
       category: "Other",
       location: "Science Building — Lab 102",
+      image_file: "seed-teal-bottle.jpg",
       status: "ACTIVE",
       user_id: georgeId,
     },
   ];
 
+  // 2. Skip duplicate inserts if already seeded, but ensure seed photos are synced
+  const existingItems = await pool.query("SELECT COUNT(*)::int AS count FROM items");
+  if (existingItems.rows[0].count > 0) {
+    let updated = 0;
+    for (const it of itemsData) {
+      const imageUrl = ensureSeedPhoto(it.image_file);
+      if (imageUrl) {
+        const upd = await pool.query(
+          "UPDATE items SET image_url = $1 WHERE title = $2 AND (image_url IS NULL OR image_url = '')",
+          [imageUrl, it.title]
+        );
+        updated += upd.rowCount;
+      }
+    }
+    console.log(`Items already seeded — synced demo photos (${updated} updated).`);
+    return;
+  }
+
   const insertedItems = [];
   for (const it of itemsData) {
+    const imageUrl = ensureSeedPhoto(it.image_file);
     const res = await pool.query(
       `INSERT INTO items (title, description, type, category, location, image_url, status, user_id)
-       VALUES ($1, $2, $3, $4, $5, NULL, $6, $7)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING id, title`,
-      [it.title, it.description, it.type, it.category, it.location, it.status, it.user_id]
+      [it.title, it.description, it.type, it.category, it.location, imageUrl, it.status, it.user_id]
     );
     insertedItems.push(res.rows[0]);
   }
 
   // 3. Seed 2 sample claims: 1 PENDING (on MacBook Charger), 1 APPROVED (on RECOVERED Keychain)
-  const chargerItem = insertedItems[0]; // found, ACTIVE, owner: Ahmed
-  const keychainItem = insertedItems[3]; // found, RECOVERED, owner: Ahmed
+  const chargerItem = insertedItems[0];
+  const keychainItem = insertedItems[3];
 
   await pool.query(
     `INSERT INTO claims (item_id, claimant_id, proof_description, status)
@@ -130,7 +163,7 @@ async function seed() {
     ]
   );
 
-  console.log("Seed complete: 3 users, 6 items, 2 claims.");
+  console.log("Seed complete: 3 users, 6 items (with photos), 2 claims.");
 }
 
 seed()

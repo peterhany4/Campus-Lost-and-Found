@@ -2,6 +2,16 @@ import React, { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiRequest } from "../api";
 import { useAuth } from "../context/AuthContext";
+import {
+  ArrowLeftIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  ImageIcon,
+  MapPinIcon,
+  ShieldCheckIcon,
+  TagIcon,
+  UserIcon,
+} from "../components/Icons";
 
 export default function ItemDetail() {
   const { id } = useParams();
@@ -80,7 +90,10 @@ export default function ItemDetail() {
   return (
     <div className="container page">
       <div className="breadcrumb">
-        <Link to="/">&larr; Back to Browse Items</Link>
+        <Link to="/" className="back-link">
+          <ArrowLeftIcon size={15} />
+          Back to Browse Items
+        </Link>
       </div>
 
       <div className="detail-grid">
@@ -93,6 +106,7 @@ export default function ItemDetail() {
             />
           ) : (
             <div className="detail-placeholder">
+              <ImageIcon size={36} />
               <span>{item.category}</span>
               <small>No photo uploaded</small>
             </div>
@@ -110,28 +124,35 @@ export default function ItemDetail() {
 
           <dl className="detail-list">
             <div>
-              <dt>Category</dt>
+              <dt><TagIcon size={12} /> Category</dt>
               <dd>{item.category}</dd>
             </div>
             <div>
-              <dt>Location</dt>
+              <dt><MapPinIcon size={12} /> Location</dt>
               <dd>{item.location}</dd>
             </div>
             <div>
-              <dt>Reported By</dt>
+              <dt><UserIcon size={12} /> Reported By</dt>
               <dd>{item.reporter_name}</dd>
             </div>
             <div>
-              <dt>Date Reported</dt>
+              <dt><CalendarIcon size={12} /> Date Reported</dt>
               <dd>{new Date(item.created_at).toLocaleString()}</dd>
             </div>
             {item.reporter_email && (
-              <div>
-                <dt>Contact Email</dt>
+              <div style={{ gridColumn: "1 / -1" }}>
+                <dt><CheckCircleIcon size={12} /> Verified Contact Email</dt>
                 <dd><a href={`mailto:${item.reporter_email}`}>{item.reporter_email}</a></dd>
               </div>
             )}
           </dl>
+
+          {!item.reporter_email && (
+            <div className="privacy-note">
+              <ShieldCheckIcon size={16} />
+              <span>Reporter email stays private and is revealed only to the owner, admin, or an approved claimant.</span>
+            </div>
+          )}
 
           {(isOwner || isAdmin) && (
             <div className="action-row">
@@ -153,7 +174,12 @@ export default function ItemDetail() {
             Provide specific identifying details (serial number, stickers, contents, or unique marks) so an admin can verify ownership.
           </p>
           {claimErr && <div className="alert alert-error">{claimErr}</div>}
-          {claimMsg && <div className="alert alert-success">{claimMsg}</div>}
+          {claimMsg && (
+            <div className="alert alert-success">
+              <CheckCircleIcon size={16} />
+              <span>{claimMsg}</span>
+            </div>
+          )}
           <form onSubmit={handleClaimSubmit} className="stack-form">
             <label className="label">
               Proof of Ownership

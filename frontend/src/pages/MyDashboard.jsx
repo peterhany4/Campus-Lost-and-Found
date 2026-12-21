@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest, ITEM_CATEGORIES } from "../api";
+import { CheckCircleIcon, MapPinIcon, PlusIcon } from "../components/Icons";
 
 export default function MyDashboard() {
   const [tab, setTab] = useState("items");
@@ -79,6 +80,10 @@ export default function MyDashboard() {
     }
   }
 
+  const activeItems = myItems.filter((i) => i.status === "ACTIVE").length;
+  const recoveredItems = myItems.filter((i) => i.status === "RECOVERED").length;
+  const pendingClaims = myClaims.filter((c) => c.status === "PENDING").length;
+
   return (
     <div className="container page">
       <div className="page-header">
@@ -86,7 +91,29 @@ export default function MyDashboard() {
           <h1>My Dashboard</h1>
           <p className="muted">Manage your reported items and track the status of your ownership claims.</p>
         </div>
-        <Link to="/report" className="btn btn-primary">+ Report Item</Link>
+        <Link to="/report" className="btn btn-primary">
+          <PlusIcon size={15} />
+          Report Item
+        </Link>
+      </div>
+
+      <div className="stat-strip">
+        <div className="card stat-tile">
+          <span>My Reports</span>
+          <strong>{myItems.length}</strong>
+        </div>
+        <div className="card stat-tile tone-active">
+          <span>Active Items</span>
+          <strong>{activeItems}</strong>
+        </div>
+        <div className="card stat-tile tone-found">
+          <span>Recovered</span>
+          <strong>{recoveredItems}</strong>
+        </div>
+        <div className="card stat-tile tone-pending">
+          <span>Pending Claims</span>
+          <strong>{pendingClaims}</strong>
+        </div>
       </div>
 
       <div className="tabs standalone-tabs">
@@ -174,7 +201,10 @@ export default function MyDashboard() {
                         <span className={`badge badge-${item.status.toLowerCase()}`}>{item.status}</span>
                       </div>
                       <Link to={`/items/${item.id}`} className="row-title">{item.title}</Link>
-                      <p className="item-meta">{item.category} &bull; {item.location}</p>
+                      <p className="item-meta">
+                        <MapPinIcon size={12} />
+                        {item.category} &bull; {item.location}
+                      </p>
                       <p className="item-desc">{item.description}</p>
                     </>
                   )}
@@ -219,12 +249,18 @@ export default function MyDashboard() {
                   <span className={`badge badge-${claim.item_status.toLowerCase()}`}>Item: {claim.item_status}</span>
                 </div>
                 <Link to={`/items/${claim.item_id}`} className="row-title">{claim.item_title}</Link>
-                <p className="item-meta">{claim.item_category} &bull; {claim.item_location}</p>
+                <p className="item-meta">
+                  <MapPinIcon size={12} />
+                  {claim.item_category} &bull; {claim.item_location}
+                </p>
                 <p className="proof-text"><strong>Your proof:</strong> {claim.proof_description}</p>
                 {claim.status === "APPROVED" && claim.reporter_email && (
                   <div className="alert alert-success compact-alert">
-                    Claim approved! Contact <strong>{claim.reporter_name}</strong> at{" "}
-                    <a href={`mailto:${claim.reporter_email}`}>{claim.reporter_email}</a> to arrange pickup.
+                    <CheckCircleIcon size={15} />
+                    <span>
+                      Claim approved! Contact <strong>{claim.reporter_name}</strong> at{" "}
+                      <a href={`mailto:${claim.reporter_email}`}>{claim.reporter_email}</a> to arrange pickup.
+                    </span>
                   </div>
                 )}
               </div>

@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { apiRequest } from "../api";
+import { CheckCircleIcon, UserIcon } from "../components/Icons";
 
 export default function AdminClaims() {
   const [filter, setFilter] = useState("PENDING");
   const [claims, setClaims] = useState([]);
+  const [allClaims, setAllClaims] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -15,8 +17,12 @@ export default function AdminClaims() {
     setError("");
     try {
       const qs = statusFilter ? `?status=${statusFilter}` : "";
-      const data = await apiRequest(`/api/claims${qs}`);
-      setClaims(data);
+      const [filtered, full] = await Promise.all([
+        apiRequest(`/api/claims${qs}`),
+        apiRequest("/api/claims"),
+      ]);
+      setClaims(filtered);
+      setAllClaims(full);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -51,6 +57,10 @@ export default function AdminClaims() {
     }
   }
 
+  const pendingCount = allClaims.filter((c) => c.status === "PENDING").length;
+  const approvedCount = allClaims.filter((c) => c.status === "APPROVED").length;
+  const rejectedCount = allClaims.filter((c) => c.status === "REJECTED").length;
+
   return (
     <div className="container page">
       <div className="page-header">
@@ -65,20 +75,44 @@ export default function AdminClaims() {
             className={`tab ${filter === "PENDING" ? "active" : ""}`}
             onClick={() => setFilter("PENDING")}
           >
-            Pending
+            Pending ({pendingCount})
           </button>
           <button
             type="button"
             className={`tab ${filter === "" ? "active" : ""}`}
             onClick={() => setFilter("")}
           >
-            All Claims
+            All Claims ({allClaims.length})
           </button>
         </div>
       </div>
 
+      <div className="stat-strip">
+        <div className="card stat-tile">
+          <span>Total Claims</span>
+          <strong>{allClaims.length}</strong>
+        </div>
+        <div className="card stat-tile tone-pending">
+          <span>Pending Review</span>
+          <strong>{pendingCount}</strong>
+        </div>
+        <div className="card stat-tile tone-success">
+          <span>Approved</span>
+          <strong>{approvedCount}</strong>
+        </div>
+        <div className="card stat-tile tone-danger">
+          <span>Rejected</span>
+          <strong>{rejectedCount}</strong>
+        </div>
+      </div>
+
       {error && <div className="alert alert-error">{error}</div>}
-      {message && <div className="alert alert-success">{message}</div>}
+      {message && (
+        <div className="alert alert-success">
+          <CheckCircleIcon size={16} />
+          <span>{message}</span>
+        </div>
+      )}
 
       {loading ? (
         <div className="card empty-state">Loading claims...</div>
@@ -106,6 +140,7 @@ export default function AdminClaims() {
                 </div>
                 <Link to={`/items/${claim.item_id}`} className="row-title">{claim.item_title}</Link>
                 <p className="item-meta">
+                  <UserIcon size={12} />
                   Claimant: <strong>{claim.claimant_name}</strong> ({claim.claimant_email}) &bull; Reporter: {claim.reporter_name}
                 </p>
                 <p className="proof-text"><strong>Proof Submitted:</strong> {claim.proof_description}</p>

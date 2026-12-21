@@ -29,6 +29,13 @@ export default function AuthPage() {
     setSearchParams({ mode: nextMode });
   }
 
+  function fillDemo(demoEmail, demoPassword) {
+    switchMode("login");
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setError("");
+  }
+
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -129,9 +136,25 @@ export default function AuthPage() {
         </form>
 
         <div className="demo-hint">
-          <strong>Demo accounts:</strong>
-          <div>Admin: <code>admin@campus.edu</code> / <code>Admin1234!</code></div>
-          <div>Student: <code>ahmed@campus.edu</code> / <code>Student123!</code></div>
+          <div className="demo-hint-title">Quick-fill demo accounts:</div>
+          <div className="demo-btn-row">
+            <button
+              type="button"
+              className="demo-btn"
+              onClick={() => fillDemo("admin@campus.edu", "Admin1234!")}
+            >
+              <strong>Admin (Peter Hany)</strong>
+              <span>admin@campus.edu</span>
+            </button>
+            <button
+              type="button"
+              className="demo-btn"
+              onClick={() => fillDemo("ahmed@campus.edu", "Student123!")}
+            >
+              <strong>Student (Ahmed Magdy)</strong>
+              <span>ahmed@campus.edu</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>
